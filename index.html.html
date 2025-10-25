@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全螢幕自動播放 YouTube</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: black;
+      overflow: hidden;
+    }
+
+    #overlay {
+      position: absolute;
+      top:0; left:0;
+      width:100%;
+      height:100%;
+      background: rgba(0,0,0,0.5);
+      color: white;
+      font-size: 2em;
+      display:flex;
+      justify-content: center;
+      align-items: center;
+      cursor:pointer;
+      z-index: 2;
+    }
+
+    #player {
+      position: fixed;
+      top:0; left:0;
+      width:100vw;
+      height:100vh;
+      border:0;
+      z-index:1;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="overlay"> </div>
+  <div id="player"></div>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    let ytPlayer;
+
+    function onYouTubeIframeAPIReady() {
+      ytPlayer = new YT.Player('player', {
+        videoId: 'ZeEGr5TnuRo', // 換成你的影片ID
+        playerVars: {
+          autoplay: 0,        // 初始不自動播放
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          playsinline: 1
+        },
+        events: {
+          'onReady': onPlayerReady,
+          'onStateChange': onPlayerStateChange
+        }
+      });
+    }
+
+    const overlay = document.getElementById('overlay');
+
+    function onPlayerReady(event) {
+      overlay.addEventListener('click', async () => {
+        overlay.style.display = 'none';
+
+        // 嘗試全螢幕
+        const playerElement = document.getElementById('player');
+        if (playerElement.requestFullscreen) {
+          await playerElement.requestFullscreen();
+        } else if (playerElement.webkitRequestFullscreen) {
+          await playerElement.webkitRequestFullscreen();
+        } else if (playerElement.msRequestFullscreen) {
+          await playerElement.msRequestFullscreen();
+        }
+
+        // 播放影片並解除靜音（需要使用者互動才能有聲）
+        ytPlayer.unMute();
+        ytPlayer.playVideo();
+      });
+    }
+
+    function onPlayerStateChange(event) {
+      // 影片播放結束
+      if (event.data === YT.PlayerState.ENDED) {
+        // 離開全螢幕
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+        }
+
+        // 顯示 overlay 讓使用者可以重播
+        overlay.style.display = 'flex';
+      }
+    }
+  </script>
+
+</body>
+</html>
